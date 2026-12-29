@@ -4,6 +4,8 @@
 
 Uma letra, várias categorias, cada um no seu celular. O jogo abre no navegador: não precisa instalar nem criar conta.
 
+**Jogar:** <https://adedonha-site.vercel.app>
+
 ## Como jogar
 
 1. Uma pessoa digita o nome e toca em **Criar sala**. Ela é o anfitrião.
@@ -56,6 +58,8 @@ Os arquivos reescrevem funções uns dos outros. Se rodar um deles de novo, rode
 ### 3. Publicação
 
 Envie para qualquer hospedagem de site estático: `index.html`, `config.js`, `manifest.json`, `icone.png`, `logo.svg` e `logo-escuro.svg`.
+
+O site oficial está na Vercel, ligado a este repositório: cada envio para `main` publica sozinho.
 
 ### Rodar no computador
 
