@@ -40,7 +40,7 @@ button{cursor:pointer;touch-action:manipulation}
 .item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--linha);min-height:48px}
 .item:last-child{border-bottom:0}.item .nome{flex:1;min-width:0;overflow-wrap:anywhere}
 .off{opacity:.5}
-.selo{font-size:.78rem;color:var(--azul);font-weight:600}
+.eu{display:block;font-size:1.1rem;color:var(--tinta);overflow-wrap:anywhere}.selo{font-size:.78rem;color:var(--azul);font-weight:600}
 .capa{text-align:center;padding:36px 0 28px}
 .capa h1{font-size:clamp(2.5rem,13vw,3.6rem);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin-top:14px}
 .octo{clip-path:polygon(29.3% 0,70.7% 0,100% 29.3%,100% 70.7%,70.7% 100%,29.3% 100%,0 70.7%,0 29.3%);background:var(--stop);color:#fff;display:grid;place-items:center;font-weight:800}
@@ -119,10 +119,11 @@ let sala = (new URLSearchParams(location.search).get("sala") || "").toUpperCase(
 let token = sala && guarda.get("t_" + sala);
 let E = null, tela = "", desvio = 0, timer = 0, falhas = 0, fila = Promise.resolve(), geracao = 0;
 
+// desiste em 10 s: uma conexão pendurada pararia a tela
 async function rpc(nome, args){
   const h = { apikey: C.chave, "Content-Type": "application/json" };
   if (C.chave.startsWith("eyJ")) h.Authorization = "Bearer " + C.chave;
-  const r = await fetch(C.url.replace(/\/(rest\/v1\/?)?$/, "") + "/rest/v1/rpc/dd_" + nome, { method: "POST", headers: h, body: JSON.stringify(args) });
+  const r = await fetch(C.url.replace(/\/(rest\/v1\/?)?$/, "") + "/rest/v1/rpc/dd_" + nome, { method: "POST", headers: h, body: JSON.stringify(args), signal: AbortSignal.timeout?.(10000) });
   const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null } catch {}
   if (!r.ok || j?.message) { const e = new Error(j?.message || "Erro " + r.status); e.servidor = r.status < 500 && r.status !== 429; e.pin = j?.pin; throw e }
   return j;
@@ -134,6 +135,8 @@ const erro = e => avisar(e.servidor ? e.message : "Sem conexão. Tente de novo."
 const agora = () => Date.now() + desvio;
 const nomeDe = id => E.jogadores.find(j => j.id === id)?.nome || "Alguém";
 const souHost = () => E.host === E.eu;
+// frase de quem espera o anfitrião; avisa se ele sumiu (o banco passa a vez depois de 90 s)
+const espera = t => { const h = E.jogadores.find(j => j.id === E.host); return `<p>${t}</p>` + (h && !h.on ? `<p class="suave">${esc(h.nome)} está ausente. Se não voltar em 1 minuto, outro jogador assume.</p>` : "") };
 const rotuloDe = j => esc(j.nome) + (j.id === E.eu ? " (você)" : ""), selo = j => j.id === E.host ? ' <span class="selo">anfitrião</span>' : "";
 
 /* ---------- temas guardados neste aparelho ---------- */
@@ -170,7 +173,7 @@ async function puxar(){
     if (g !== geracao) return;
     desvio = n.agora - (t0 + t1) / 2;
     if (falhas > 2) aviso.hidden = true;
-    falhas = 0; E = n; aprender(n.categorias); guarda.set("ultima", sala); document.title = "Sala " + sala + " | Adedonha"; desenhar();
+    falhas = 0; E = n; aprender(n.categorias); guarda.set("ultima", sala); document.title = nomeDe(E.eu) + " | Sala " + sala + " | Adedonha"; desenhar();
   } catch (e) {
     if (g !== geracao) return;
     if (/FORA_DA_SALA/.test(e.message)) { guarda.del("t_" + sala); if (guarda.get("ultima") === sala) guarda.del("ultima"); token = null; E = null; return inicio() }
@@ -222,7 +225,7 @@ function sair(){
   if (!confirm("Sair da sala " + sala + "? Para voltar, use esse código ou o botão na tela inicial.")) return;
   clearTimeout(timer); geracao++; token = null; E = null; sala = ""; history.replaceState(null, "", location.pathname); inicio();
 }
-const codigo = () => `Sala <span class="cod">${esc(sala)}</span>`;
+const codigo = () => `Sala <span class="cod">${esc(sala)}</span><span class="eu">Você é <b>${esc(nomeDe(E.eu))}</b></span>`;
 const meuPin = () => E.pin ? `<p class="suave" style="margin-top:12px">Seu PIN: <b>${esc(E.pin)}</b>. Guarde para voltar por outro celular.</p>` : "";
 const topo = t => `<div class="topo"><p class="suave">${t}</p><div class="topobts">${botaoTema()}<button class="link" onclick="sair()">Sair</button></div></div>`;
 
@@ -254,7 +257,7 @@ function lobby(nova){
   $("#qtos").textContent = E.jogadores.length === 1 ? "Só você por enquanto" : E.jogadores.length + " na sala";
   pintar($("#gente"), E.jogadores.map(j => `<div class="item ${j.on ? "" : "off"}"><span class="nome">${rotuloDe(j)}</span>${selo(j) || (j.on ? "" : "ausente")}</div>`).join(""));
   if (!h) pintar($("#regras"), `<h2>Regras desta partida</h2><p>${E.categorias.map(esc).join(", ")}</p><p class="suave" style="margin-top:8px">${E.total} rodadas, ${fraseModo(E)}</p>`);
-  pintar($("#pe"), h ? `<button class="b" onclick="acao('comecar',this)">Começar</button>` : `<p>Esperando ${esc(nomeDe(E.host))} começar</p>`);
+  pintar($("#pe"), h ? `<button class="b" onclick="acao('comecar',this)">Começar</button>` : espera(`Esperando ${esc(nomeDe(E.host))} começar`));
 }
 const fraseModo = r => r.modo === "stop" ? "acaba quando alguém der stop" : r.modo === "tempo" ? r.tempo + " segundos cada" : "acaba no stop ou em " + r.tempo + " segundos";
 function editarRegras(){
@@ -366,7 +369,7 @@ function votando(nova){
         + (r.valida && (dup || (com.length > 1 && r.pontos === 10)) ? `<button class="duvido dup ${dup ? "on" : ""}" aria-pressed="${dup}" onclick="duplicar(${i},'${j.id}',${!dup},this)">Duplicado</button>` : "");
       return `<div class="item voto ${r.valida ? "" : "nula"}"><div class="nome"><div class="txt">${esc(r.texto)}</div><span class="suave">${rotuloDe(j)}${selo(j)}${pq ? ", " + pq : ""}</span></div><span class="pt">${r.pontos}</span>${bts ? `<div class="acoes">${bts}</div>` : ""}</div>` }).join("")}
       ${sem.length ? `<div class="item suave">Em branco: ${sem.join(", ")}</div>` : ""}</div>` }).join(""));
-  pintar($("#pe"), souHost() ? `<button class="b" onclick="acao('apurar',this)">Fechar e somar pontos</button>` : `<p>${esc(nomeDe(E.host))} fecha a conferência</p>`);
+  pintar($("#pe"), souHost() ? `<button class="b" onclick="acao('apurar',this)">Fechar e somar pontos</button>` : espera(`${esc(nomeDe(E.host))} fecha a conferência`));
 }
 async function votar(c, alvo, b){ b.disabled = true; try { await naSala("votar", { p_categoria: c, p_alvo: alvo }) } catch (e) { erro(e) } await puxar(); b.disabled = false }
 
@@ -379,7 +382,7 @@ function ranking(nova){
   if (nova || !$("#rank")) { app.innerHTML = topo(`Rodada ${E.rodada} de ${E.total}, ${codigo()}`) + `<h1 id="tit" style="font-size:1.8rem;line-height:1.2;margin:6px 0 18px;overflow-wrap:anywhere"></h1><div class="papel" id="rank"></div>${meuPin()}<div class="barra"><div id="pe"></div></div>`; delete cache.pe; delete cache.rank }
   $("#tit").textContent = !fim ? "Placar" : g.length > 1 ? "Empate: " + quem : quem + " venceu!";
   pintar($("#rank"), L.map(j => `<div class="item ${j.on ? "" : "off"}"><span class="pos">${pos(j)}º</span><span class="nome">${rotuloDe(j)}${selo(j)}</span><span class="ganhou">+${j.ganhou}</span><span class="pt">${j.pontos}</span></div>`).join(""));
-  const h = souHost(), esp = `<p>Esperando ${esc(nomeDe(E.host))}</p>`;
+  const h = souHost(), esp = espera(`Esperando ${esc(nomeDe(E.host))}`);
   pintar($("#pe"), fim ? (h ? `<button class="b" onclick="acao('denovo',this)">Jogar de novo</button>` : esp)
     : h ? `<button class="b" onclick="acao('proxima',this)">Próxima letra</button><button class="link" style="padding:0" onclick="confirm('Terminar a partida agora?')&&acao('terminar')">Terminar partida</button>` : esp);
 }
