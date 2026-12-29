@@ -134,6 +134,7 @@ const erro = e => avisar(e.servidor ? e.message : "Sem conexão. Tente de novo."
 const agora = () => Date.now() + desvio;
 const nomeDe = id => E.jogadores.find(j => j.id === id)?.nome || "Alguém";
 const souHost = () => E.host === E.eu;
+const rotuloDe = j => esc(j.nome) + (j.id === E.eu ? " (você)" : ""), selo = j => j.id === E.host ? ' <span class="selo">anfitrião</span>' : "";
 
 /* ---------- temas guardados neste aparelho ---------- */
 const chaveTema = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -251,7 +252,7 @@ function lobby(nova){
     if (h) editarRegras();
   }
   $("#qtos").textContent = E.jogadores.length === 1 ? "Só você por enquanto" : E.jogadores.length + " na sala";
-  pintar($("#gente"), E.jogadores.map(j => `<div class="item ${j.on ? "" : "off"}"><span class="nome">${esc(j.nome)}${j.id === E.eu ? " (você)" : ""}</span>${j.id === E.host ? '<span class="selo">anfitrião</span>' : j.on ? "" : "ausente"}</div>`).join(""));
+  pintar($("#gente"), E.jogadores.map(j => `<div class="item ${j.on ? "" : "off"}"><span class="nome">${rotuloDe(j)}</span>${selo(j) || (j.on ? "" : "ausente")}</div>`).join(""));
   if (!h) pintar($("#regras"), `<h2>Regras desta partida</h2><p>${E.categorias.map(esc).join(", ")}</p><p class="suave" style="margin-top:8px">${E.total} rodadas, ${fraseModo(E)}</p>`);
   pintar($("#pe"), h ? `<button class="b" onclick="acao('comecar',this)">Começar</button>` : `<p>Esperando ${esc(nomeDe(E.host))} começar</p>`);
 }
@@ -363,7 +364,7 @@ function votando(nova){
       const dup = D.has(i + ":" + j.id), pq = curta(r.texto) ? "uma letra só não vale" : !r.letra_ok ? "não começa com " + E.letra : !r.valida ? "anulada" : r.votos ? r.votos + (r.votos > 1 ? " duvidam" : " duvida") : dup ? "duplicada" : r.pontos === 5 ? "repetida" : "", on = V.has(i + ":" + j.id);
       const bts = (j.id === E.eu || !r.letra_ok ? "" : `<button class="duvido ${on ? "on" : ""}" aria-pressed="${on}" onclick="votar(${i},'${j.id}',this)">Duvido</button>`)
         + (r.valida && (dup || (com.length > 1 && r.pontos === 10)) ? `<button class="duvido dup ${dup ? "on" : ""}" aria-pressed="${dup}" onclick="duplicar(${i},'${j.id}',${!dup},this)">Duplicado</button>` : "");
-      return `<div class="item voto ${r.valida ? "" : "nula"}"><div class="nome"><div class="txt">${esc(r.texto)}</div><span class="suave">${esc(j.nome)}${pq ? ", " + pq : ""}</span></div><span class="pt">${r.pontos}</span>${bts ? `<div class="acoes">${bts}</div>` : ""}</div>` }).join("")}
+      return `<div class="item voto ${r.valida ? "" : "nula"}"><div class="nome"><div class="txt">${esc(r.texto)}</div><span class="suave">${rotuloDe(j)}${selo(j)}${pq ? ", " + pq : ""}</span></div><span class="pt">${r.pontos}</span>${bts ? `<div class="acoes">${bts}</div>` : ""}</div>` }).join("")}
       ${sem.length ? `<div class="item suave">Em branco: ${sem.join(", ")}</div>` : ""}</div>` }).join(""));
   pintar($("#pe"), souHost() ? `<button class="b" onclick="acao('apurar',this)">Fechar e somar pontos</button>` : `<p>${esc(nomeDe(E.host))} fecha a conferência</p>`);
 }
@@ -377,7 +378,7 @@ function ranking(nova){
   const g = L.filter(j => pos(j) === 1).map(j => j.nome), quem = g.length > 1 ? g.slice(0, -1).join(", ") + " e " + g.at(-1) : g[0];
   if (nova || !$("#rank")) { app.innerHTML = topo(`Rodada ${E.rodada} de ${E.total}, ${codigo()}`) + `<h1 id="tit" style="font-size:1.8rem;line-height:1.2;margin:6px 0 18px;overflow-wrap:anywhere"></h1><div class="papel" id="rank"></div>${meuPin()}<div class="barra"><div id="pe"></div></div>`; delete cache.pe; delete cache.rank }
   $("#tit").textContent = !fim ? "Placar" : g.length > 1 ? "Empate: " + quem : quem + " venceu!";
-  pintar($("#rank"), L.map(j => `<div class="item ${j.on ? "" : "off"}"><span class="pos">${pos(j)}º</span><span class="nome">${esc(j.nome)}${j.id === E.eu ? " (você)" : ""}</span><span class="ganhou">+${j.ganhou}</span><span class="pt">${j.pontos}</span></div>`).join(""));
+  pintar($("#rank"), L.map(j => `<div class="item ${j.on ? "" : "off"}"><span class="pos">${pos(j)}º</span><span class="nome">${rotuloDe(j)}${selo(j)}</span><span class="ganhou">+${j.ganhou}</span><span class="pt">${j.pontos}</span></div>`).join(""));
   const h = souHost(), esp = `<p>Esperando ${esc(nomeDe(E.host))}</p>`;
   pintar($("#pe"), fim ? (h ? `<button class="b" onclick="acao('denovo',this)">Jogar de novo</button>` : esp)
     : h ? `<button class="b" onclick="acao('proxima',this)">Próxima letra</button><button class="link" style="padding:0" onclick="confirm('Terminar a partida agora?')&&acao('terminar')">Terminar partida</button>` : esp);
