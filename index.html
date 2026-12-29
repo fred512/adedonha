@@ -41,8 +41,8 @@ button{cursor:pointer;touch-action:manipulation}
 .item:last-child{border-bottom:0}.item .nome{flex:1;min-width:0;overflow-wrap:anywhere}
 .off{opacity:.5}
 .eu{display:block;font-size:1.1rem;color:var(--tinta);overflow-wrap:anywhere}.selo{font-size:.78rem;color:var(--azul);font-weight:600}
-.capa{text-align:center;padding:36px 0 28px}
-.capa h1{font-size:clamp(2.5rem,13vw,3.6rem);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin-top:14px}
+.capa{text-align:center;padding:0 0 14px}.capa .logo{max-width:270px}.pilha h2{margin:8px 0 0}
+.capa h1{font-size:clamp(2.5rem,13vw,3.6rem);font-weight:800;letter-spacing:-.04em;line-height:1.05}
 .octo{clip-path:polygon(29.3% 0,70.7% 0,100% 29.3%,100% 70.7%,70.7% 100%,29.3% 100%,0 70.7%,0 29.3%);background:var(--stop);color:#fff;display:grid;place-items:center;font-weight:800}
 .capa .octo{width:96px;height:96px;font-size:3.2rem;margin:auto}
 .codigo{font-size:2.4rem;font-weight:800;letter-spacing:.14em;text-align:center;padding:8px 0}
@@ -190,7 +190,7 @@ function inicio(){
   tela = "inicio"; document.title = "Adedonha em família";
   const conv = !!sala, ult = !conv && guarda.get("ultima"), volta = ult && guarda.get("t_" + ult) ? ult : "";
   app.innerHTML = `<div class="capa"><h1><img class="logo dia" src="logo.svg" alt="Adedonha" width="1729" height="512"><img class="logo noite" src="logo-escuro.svg" alt="Adedonha" width="1729" height="512"></h1><p class="suave">${conv ? "Você foi chamado para a sala " + esc(sala) : "Uma letra, várias categorias, a família toda"}</p></div>
-  ${volta ? `<button class="b" id="volta" style="margin-bottom:24px">Voltar para a sala ${esc(volta)}</button>` : ""}<form class="pilha"><label>Seu nome<input class="campo" id="nome" maxlength="20" autocomplete="given-name" value="${esc(guarda.get("nome"))}"></label>
+  ${volta ? `<button class="b" id="volta" style="margin-bottom:14px">Voltar para a sala ${esc(volta)}</button>` : ""}<form class="pilha"><label>Seu nome<input class="campo" id="nome" maxlength="20" autocomplete="given-name" value="${esc(guarda.get("nome"))}"></label>
   <label id="lpin" hidden>Seu PIN nesta sala<input class="campo" id="pin" maxlength="6" inputmode="numeric" autocomplete="off"></label>
   ${conv ? `<button class="b" data-a="entrar">Entrar na sala</button><button class="link" type="button" id="outra">Criar outra sala</button>`
   : `<button class="b" data-a="criar">Criar sala</button><h2>Já tem uma sala?</h2><label>Código da sala<input class="campo" id="cod" maxlength="5" autocapitalize="characters" autocomplete="off"></label><button class="b sec" data-a="entrar">Entrar com o código</button>`}</form>${botaoTema()}`;
